@@ -993,8 +993,12 @@ let step=0,start=0,last=0,topY=0,scale=1,pet='',until=0,hold=0,down=false,gx=0,g
 let padCurl=0,cuddleSmile=0,chinRub=0,whiskSide=1,chinMode=0,earMode=0;let wink=0,breath=0,smile=0;let val={},boopAt=-10,dir=1,pending=null
 const clamp=x=>Math.min(1,Math.max(0,x)),fade=x=>clamp(x)**2*(3-2*clamp(x))
 const phoneView=()=>matchMedia('(max-width: 767px) and (orientation: portrait)').matches
+function portraitSpace(){
+ // Distance from the viewport top to the ear reference, in portrait coordinates.
+ return phoneView()?innerHeight*.5/scale-200:Math.max(130,innerHeight/scale-1780,Math.min(320,100/scale))
+}
 function size(){
-scale=phoneView()?innerHeight/2660:Math.max(innerHeight/2120,Math.min(innerHeight/1370,innerWidth/985))
+scale=phoneView()?Math.min(innerWidth/1030,innerHeight/1930):Math.max(innerHeight/2120,Math.min(innerHeight/1370,innerWidth/985))
 let w=3280*scale,h=2720*scale
 can.style.width=w+'px';can.style.height=h+'px';can.width=Math.round(Math.min(3072,w*devicePixelRatio));can.height=Math.round(can.width*2720/3280);if(gl)gl.viewport(0,0,can.width,can.height)}
 onresize=size;size()
@@ -1091,7 +1095,7 @@ function finishTips(){
  storePref('tips','done')
 }
 function positionCoach(){
- const space=phoneView()?innerHeight*.5/scale-28:Math.max(130,innerHeight/scale-1780,Math.min(320,100/scale))
+ const space=portraitSpace()
  const x=Math.min(innerWidth*.10,68*scale)
  const y=Math.min(innerHeight-(phoneView()?66:111),(space+724)*scale)
  coach.style.setProperty('--noseX',x+'px')
@@ -1362,7 +1366,7 @@ function enough(t,ear=false,whisk=false){
   earAt=ear?t:-100;earSide=whisk?whiskSide:gx>0?1:-1
   sulk=t;near=kiss=-100;heat=0;until=0;pet='';pending=null;blocked=down
   lastEar=null;avoid=gx>0?-1:1;gx=gy=0;boopAt=-100
-  retreat=whisk?'whisk':ear?['hide','vanish','veto'][earRound++%3]:heatRound++%2?'hide':'dodge'
+  retreat=whisk?'whisk':ear?['hide','veto','vanish'][earRound++%3]:heatRound++%2?'hide':'dodge'
   if(retreat==='veto')startPaw('veto')
   if(retreat==='vanish'&&!reduce)next=t+2.25
   say(retreat)
@@ -1519,7 +1523,7 @@ function withinPaw(x,y){
  const w=innerWidth/scale,h=innerHeight/scale,size=pawSize(w,h)
  const lateral=Math.abs(x-innerWidth/2)/scale,height=(innerHeight-y)/scale
  return lateral>Math.min(365,.34*w)&&height>.29*size&&
-   Math.hypot((lateral-370)/455,height/Math.min(830,1.04*size))<=1
+   Math.hypot((lateral-370)/455,height/Math.min(830,(phoneView()?1.20:1.04)*size))<=1
 }
 for(const type of ['pointerup','pointercancel','pointermove']){
  window.addEventListener(type,e=>{
@@ -1710,6 +1714,7 @@ function playFrame(t,dt){
   if(free&&t-k.t<1.3&&withinPaw(k.x,k.y)&&(k.held||Math.random()<.55)){
    aimX=Math.abs(k.x-innerWidth/2)/scale
    aimHeight=(innerHeight-k.y)/scale/pawSize(innerWidth/scale,innerHeight/scale)+.021
+   if(phoneView())aimHeight=Math.min(1.055,aimHeight)
    startPaw('reach');pawSide=k.x<innerWidth/2?-1:1
   }
  }
@@ -1854,16 +1859,18 @@ if(step===2&&!down&&songs.hidden&&guide.hidden&&choices.hidden&&t>=groomDue){if(
 if(step===2&&!down&&songs.hidden&&guide.hidden&&choices.hidden&&t-touched>IDLE&&!washing(t))tuck()
 let a=reduce?10:t-start
 function follow(n,target,rate=8){let old=val[n]??target;return val[n]=reduce?target:old+(target-old)*(1-Math.exp(-dt*rate))}
-const space=phoneView()?innerHeight*.5/scale-28:Math.max(130,innerHeight/scale-1780,Math.min(320,100/scale))
+const space=portraitSpace()
 let show=step===0?(hiddenAway?(reduce?803:napFrom+(803-napFrom)*fade((t-start-.46)/2.05)):185):step===1?344:344+226*fade(a/.45)+((innerHeight/scale-space)-570)*fade((a-.93)/.78)
-if(phoneView()&&step===2&&!reduce)show+=300*fade((t-near)/.65)*(1-fade((t-near-5.75)/1.95))
+if(phoneView()&&step===2&&!reduce)show+=160*fade((t-near)/.65)*(1-fade((t-near-5.75)/1.95))
 if(step===2&&t-wakeAt<2)show=803+(innerHeight/scale-space-803)*fade((t-wakeAt-.22)/.88)
 const g=t-sulk
-const vanish=retreat==='vanish'&&!reduce
+const vanish=retreat==='vanish'
 const hiding=retreat==='hide'||retreat==='vanish'
 const hideDepth=hiding?Math.max(0,(innerHeight/scale-space)-(vanish?236:670)):0
 retreatAmt=fade(g/.64)*(1-fade((g-4.35)/1.54))
-if(vanish){
+if(vanish&&reduce){
+ if(g>=.47&&g<4.35)show-=hideDepth
+}else if(vanish){
  const away=fade((g-.47)/.69)*(1-fade((g-3.86)/1.46))
  const listenUp=fade((g-2.42)/.58)*(1-fade((g-3.86)/1.46))
  show-=hideDepth*away-48*listenUp
@@ -1912,7 +1919,7 @@ const compact=clamp((1240-innerWidth/scale)/260)
 const withdraw=annoyed*(dodge?.174+.069*compact:hiding?.18:.25)
 const dodgeX=Math.min(102,Math.max(16,innerWidth/scale*.15-129))
 let earFold=whisk?flinch*.73:envelope(t-earAt,.095,.27,.38)
-if(vanish)earFold+=.48*envelope(g-1.64,.095,.145,.29)
+if(vanish&&!reduce)earFold+=.48*envelope(g-1.64,.095,.145,.29)
 let shake=reduce?0:Math.sin(grump*12)*envelope(grump-.18,.15,.22,.46)*.42
 let helloPaw=playingPaw()&&pawMode!=='veto'
 let interest=helloPaw?envelope(t-pawAt,.56,2.58+extra,.84):0
@@ -1920,7 +1927,7 @@ let interest=helloPaw?envelope(t-pawAt,.56,2.58+extra,.84):0
 // both blinks before the slow cheek rub. Pull back with his eyes closed.
 pawFrame(t,envelope);washMotion(t,envelope)
 const lensIn=envelope(closeTime,.62,5.78,1.76)
-zoom=follow('lens',1+(reduce?0:(phoneView()?.40:innerWidth/innerHeight<.8?.21:.29)*lensIn+.008*pawLand),13)
+zoom=follow('lens',1+(reduce?0:(phoneView()?.24:innerWidth/innerHeight<.8?.21:.29)*lensIn+.008*pawLand),13)
 let tipOver=envelope(closeTime-.78,1.04,2.35,1.7)
 let press=envelope(closeTime-.91,1.56,3.98,1.56)
 let sweep=envelope(closeTime-4.57,1.24,1.47,1.27)
@@ -1943,9 +1950,11 @@ const nuzzle=asking*envelope(t-until-1.01,.48,.88,.72)
 let focus=snuggle+.34*greet+.34*returning+.177*asking+.108*nuzzle+.19*inspect+.041*scent
 reach=follow('reach',(reduce?.16:1)*(focus-withdraw-.232*recoil-.104*pawLift),recoil?10:9)
 let easeMotion=reduce?.12:1
-swayX=follow('slide',easeMotion*(where*(32*listen+26*greet)+askSide*(innerWidth/scale<1100?21:41)*asking+sniffSide*16*inspect-6*wash-26*wipe+42*tipOver+41*press-66*sweep+avoid*(whisk?Math.max(dodgeX,51):dodge?dodgeX:42)*(annoyed-.38*peek-.13*turnBack)-pawSide*75*pawLift),8)
+const tightPhone=phoneView()&&innerWidth/scale<1160
+const earProtest=tightPhone&&earAt===sulk&&sulk>=0
+swayX=follow('slide',easeMotion*(where*(32*listen+26*greet)+askSide*(innerWidth/scale<1100?21:41)*asking+sniffSide*16*inspect-6*wash-26*wipe+42*tipOver+41*press-66*sweep+avoid*(whisk?Math.max(dodgeX,51):dodge?dodgeX:earProtest?12:42)*(annoyed-.38*peek-.13*turnBack)-pawSide*(tightPhone?23:75)*pawLift),8)
 swayY=follow('dip',easeMotion*(87*achoo-25*windup-39*liftHead+15*high*listen-18*asking-7*scent+25*wash+34*wipe+12*tipOver+22*press-31*sweep+(hiding?15:dodge?45:62)*annoyed-15*turnBack-20*peek+13*pawLand),8)
-invite=follow('invite',easeMotion*(-.134*envelope(kissTime-.35,.41,1.03,.68)+.085*recover+where*.13*listen-.097*greet-.116*wash+.319*wipe-.032*lick-.52*tipOver-.108*press+askSide*(.107*asking+.084*nuzzle)+sniffSide*.046*inspect+.108*sweep+avoid*((dodge?.063-.035*compact:.105)*annoyed-.057*turnBack)-pawSide*(.195*interest+.042*pawLift)+shake*.082),10)
+invite=follow('invite',easeMotion*(-.134*envelope(kissTime-.35,.41,1.03,.68)+.085*recover+where*.13*listen-.097*greet-.116*wash+.319*wipe-.032*lick-.52*tipOver-.108*press+askSide*(.107*asking+.084*nuzzle)+sniffSide*.046*inspect+.108*sweep+avoid*((dodge?.063-.035*compact:earProtest?.038:.105)*annoyed-.057*turnBack)-pawSide*((tightPhone?.085:.195)*interest+.042*pawLift)+shake*.082),10)
 if(down&&until>t)until=Math.max(until,t+.5)
 let active=t<until?pet:'',chin=active==='chin',head=active==='head',cheek=(active==='right')-(active==='left')
 let elapsed=t-boopAt
