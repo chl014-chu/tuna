@@ -30,7 +30,3 @@ Designed for both desktop and mobile.
 Creative direction by Chu Li.
 Developed with OpenAI Codex.
 Supervised, occasionally interrupted, and reluctantly approved by Tuna.
-
----
-
-Made with love 🤍
